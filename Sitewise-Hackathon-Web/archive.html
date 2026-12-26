@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sitewise · Project archive</title>
+<style>
+body{font:16px system-ui;background:#f4f5ee;color:#143831;margin:5vw auto;width:min(92%,1100px)}
+a{color:inherit}header{display:flex;justify-content:space-between;font-weight:650}h1{font-size:clamp(33px,5vw,62px);letter-spacing:-.05em;margin-bottom:.2em}
+button,input{font:inherit;padding:10px 15px;border:1px solid #ced8cf;background:white;border-radius:7px;margin:3px;cursor:pointer;color:inherit}
+button[aria-pressed=true]{background:#144639;color:white}input{width:min(82%,350px);margin:20px 0}
+section{overflow:auto;max-height:54vh;border-radius:12px}table{border-collapse:collapse;background:white;width:100%;text-align:left}
+td,th{padding:13px;border-bottom:1px solid #eee}th{background:#e1e9dd;position:sticky;top:0;text-transform:capitalize}td:first-child{font-weight:600}
+</style>
+<header><a href="/">← Sitewise</a>READ ONLY</header><h1>Project archive</h1>
+<p id="statusline">Loading records…</p><nav></nav><input type="search" placeholder="Search records" aria-label="Search records" hidden><section></section>
+<script>
+const el=s=>document.querySelector(s), note=el('#statusline'),search=el('input')
+async function load(){
+const res=await fetch('/api/archive',{headers:{'X-Sitewise-Tab':sessionStorage.sitewiseTab||''}})
+if(!res.ok){note.textContent='Open Sitewise and sign in as Admin, then visit /archive in this same tab.';return}
+const d=await res.json()
+note.textContent=d.projects.length+' projects · '+d.workers.length+' workers · '+d.assignments.length+' assignments · Earlier Sitewise database'
+search.hidden=false
+function add(parent,tag,value){const n=document.createElement(tag); n.textContent=value; parent.append(n);return n}
+for(const key of ['workers','projects','sites','tasks','assignments','moves','finance','history','requests','attendance']){
+const rows=Object.values(d[key]||{}),btn=add(el('nav'),'button',key[0].toUpperCase()+key.slice(1)+' '+rows.length)
+btn.onclick=()=>{
+document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===btn))
+search.value=''
+search.oninput=()=>{
+const box=el('section');box.replaceChildren()
+const table=add(box,'table',''),head=add(table,'tr','')
+const keys=[...new Set(rows.flatMap(r=>Object.keys(r)))]
+keys.forEach(k=>add(head,'th',k))
+let count=0
+for(const r of rows){
+const vals=keys.map(k=>{let v=r[k];if(Number.isInteger(v))v=({worker:d.workers[v]?.name,task:d.tasks[v]?.name,site:d.sites[v]?.name})[k]??v;return typeof v==='object'?JSON.stringify(v):String(v??'')})
+if(!vals.join(' ').toLowerCase().includes(search.value.toLowerCase()))continue
+count++;const tr=add(table,'tr','');vals.forEach(v=>add(tr,'td',v))}
+if(!count)add(box,'p','No records found.')
+};search.oninput()}
+if(key==='workers')btn.click()
+}}
+load().catch(()=>note.textContent='Could not load the archive. Check the database connection.')
+</script></html>

@@ -1,0 +1,8 @@
+fastapi>=0.115,<1
+mcp>=1.27,<2
+Pillow>=10.4
+python-dotenv>=1.0
+requests>=2.31
+psycopg2-binary>=2.9.10,<3
+uvicorn>=0.30,<1
+reportlab>=4,<5
